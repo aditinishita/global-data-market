@@ -1,0 +1,39 @@
+# Compiled binaries
+/bin/
+*.exe
+*.test
+*.out
+*.prof
+coverage.txt
+coverage.html
+
+# Broker local storage data
+/data/
+/broker/data/
+
+# Rust build artifacts
+/feed-handler/target/
+**/*.rs.bk
+
+# Temporary and local configuration files
+.env
+.env.*
+!.env.example
+*.tmp
+*.temp
+*.pid
+*.pid.lock
+
+# OS generic files
+.DS_Store
+Thumbs.db
+
+# IDEs
+.idea/
+.vscode/
+*.swp
+*.swo
+*~
+
+# Logs
+*.log

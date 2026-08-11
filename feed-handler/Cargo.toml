@@ -1,0 +1,38 @@
+[package]
+name = "feed-handler"
+version = "0.1.0"
+edition = "2021"
+
+[dependencies]
+prost = "0.12"
+tokio = { version = "1.34", features = ["full"] }
+tonic = "0.10"
+bytes = "1.5"
+thiserror = "1.0"
+tracing = "0.1"
+tracing-subscriber = "0.3"
+dashmap = "5.5"
+crossbeam-channel = "0.5"
+lru = "0.12"
+parking_lot = "0.12"
+futures = "0.3"
+clap = { version = "4.5", features = ["derive"] }
+chrono = "0.4"
+uuid = { version = "1.6", features = ["v4", "serde"] }
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+crc32fast = "1.3"
+metrics = "0.21"
+metrics-exporter-prometheus = "0.12"
+
+[build-dependencies]
+tonic-build = "0.10"
+
+[dev-dependencies]
+rand = "0.8"
+tempfile = "3.8"
+proptest = "1.4"
+
+[[bin]]
+name = "feed-handler"
+path = "src/main.rs"

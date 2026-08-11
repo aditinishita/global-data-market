@@ -1,0 +1,204 @@
+syntax = "proto3";
+
+package marketdata;
+
+option go_package = "market-data-platform/proto;marketdata";
+
+// Core market event
+message MarketEvent {
+    string event_id = 1;
+    string symbol = 2;
+    string exchange_id = 3;
+    uint64 sequence_num = 4;
+    uint64 exchange_timestamp = 5;
+    uint64 feed_handler_timestamp = 6;
+    uint64 broker_timestamp = 7;
+    
+    oneof payload {
+        Trade trade = 8;
+        QuoteUpdate quote = 9;
+        OrderBookDelta orderbook_delta = 10;
+        StatusUpdate status = 11;
+    }
+    
+    map<string, string> metadata = 12;
+}
+
+// Trade event
+message Trade {
+    double price = 1;
+    uint64 quantity = 2;
+    string trade_id = 3;
+    TradeSide side = 4;
+    TradeCondition condition = 5;
+    
+    enum TradeSide {
+        BUY = 0;
+        SELL = 1;
+        CROSS = 2;
+    }
+    
+    enum TradeCondition {
+        REGULAR = 0;
+        BLOCK = 1;
+        BASKET = 2;
+        DERIVED = 3;
+    }
+}
+
+// Quote update
+message QuoteUpdate {
+    double bid_price = 1;
+    double ask_price = 2;
+    uint64 bid_size = 3;
+    uint64 ask_size = 4;
+    string quote_id = 5;
+    QuoteType type = 6;
+    
+    enum QuoteType {
+        BEST_BID_ASK = 0;
+        NATIONAL_BBO = 1;
+        MARKET_MAKER = 2;
+    }
+}
+
+// Order book delta
+message OrderBookDelta {
+    uint32 level = 1;
+    double price = 2;
+    uint64 size = 3;
+    Side side = 4;
+    Operation operation = 5;
+    
+    enum Side {
+        BID = 0;
+        ASK = 1;
+    }
+    
+    enum Operation {
+        UPDATE = 0;
+        DELETE = 1;
+        INSERT = 2;
+    }
+}
+
+// Status update
+message StatusUpdate {
+    string status = 1;
+    string reason = 2;
+    StatusType type = 3;
+    
+    enum StatusType {
+        HALT = 0;
+        RESUME = 1;
+        CLOSED = 2;
+        OPEN = 3;
+        FAST_MARKET = 4;
+    }
+}
+
+// Consumer offset tracking
+message ConsumerOffset {
+    string consumer_group = 1;
+    string topic = 2;
+    uint32 partition = 3;
+    uint64 offset = 4;
+    uint64 timestamp = 5;
+    map<string, string> metadata = 6;
+}
+
+// Partition metadata
+message PartitionMetadata {
+    string topic = 1;
+    uint32 partition_id = 2;
+    uint64 start_offset = 3;
+    uint64 end_offset = 4;
+    uint64 high_watermark = 5;
+    uint64 leader_epoch = 6;
+    repeated ReplicaInfo replicas = 7;
+}
+
+message ReplicaInfo {
+    uint32 node_id = 1;
+    uint64 last_offset = 2;
+    uint64 last_timestamp = 3;
+    bool is_in_sync = 4;
+}
+
+// Fetch request/response
+message FetchRequest {
+    string consumer_group = 1;
+    string topic = 2;
+    uint32 partition = 3;
+    uint64 start_offset = 4;
+    uint32 max_bytes = 5;
+    uint32 min_bytes = 6;
+    uint32 max_wait_ms = 7;
+}
+
+message FetchResponse {
+    repeated MarketEvent events = 1;
+    uint64 high_watermark = 2;
+    uint64 last_offset = 3;
+    ErrorCode error = 4;
+}
+
+// Produce request/response
+message ProduceRequest {
+    string topic = 1;
+    uint32 partition = 2;
+    repeated MarketEvent events = 3;
+    string producer_id = 4;
+    uint64 sequence = 5;
+}
+
+message ProduceResponse {
+    uint64 base_offset = 1;
+    uint64 last_offset = 2;
+    ErrorCode error = 3;
+}
+
+// Replay request
+message ReplayRequest {
+    string topic = 1;
+    string symbol = 2;
+    oneof start_position {
+        uint64 start_offset = 3;
+        uint64 start_timestamp = 4;
+    }
+    oneof end_position {
+        uint64 end_offset = 5;
+        uint64 end_timestamp = 6;
+    }
+    uint32 max_events = 7;
+    bool accelerate = 8;
+}
+
+enum ErrorCode {
+    NONE = 0;
+    PARTITION_NOT_FOUND = 1;
+    OFFSET_OUT_OF_RANGE = 2;
+    LEADER_NOT_AVAILABLE = 3;
+    REPLICA_NOT_AVAILABLE = 4;
+    INVALID_TOPIC = 5;
+    INVALID_PARTITION = 6;
+    PRODUCER_FENCED = 7;
+    DUPLICATE_SEQUENCE = 8;
+}
+
+// Add these service definitions at the end of the file
+
+// Producer service for publishing events
+service ProducerService {
+    rpc Produce(ProduceRequest) returns (ProduceResponse);
+}
+
+// Consumer service for fetching events
+service ConsumerService {
+    rpc Fetch(FetchRequest) returns (FetchResponse);
+}
+
+// Replay service for historical data
+service ReplayService {
+    rpc Replay(ReplayRequest) returns (stream MarketEvent);
+}
